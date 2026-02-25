@@ -11,7 +11,9 @@ const TILE_COUNT = canvas.width / GRID_SIZE;
 let snake, food, direction, nextDirection, score, gameRunning, gameLoop;
 
 function init() {
-    snake = [{ x: 10, y: 10 }];
+    const centerX = Math.floor(TILE_COUNT / 2);
+    const centerY = Math.floor(TILE_COUNT / 2);
+    snake = [{ x: centerX, y: centerY }];
     direction = { x: 0, y: 0 };
     nextDirection = { x: 0, y: 0 };
     score = 0;
@@ -22,12 +24,18 @@ function init() {
 }
 
 function spawnFood() {
-    do {
-        food = {
-            x: Math.floor(Math.random() * TILE_COUNT),
-            y: Math.floor(Math.random() * TILE_COUNT)
-        };
-    } while (snake.some(seg => seg.x === food.x && seg.y === food.y));
+    // 收集所有空闲格子，确保食物不与蛇身重叠
+    const occupied = new Set(snake.map(seg => `${seg.x},${seg.y}`));
+    const freeCells = [];
+    for (let x = 0; x < TILE_COUNT; x++) {
+        for (let y = 0; y < TILE_COUNT; y++) {
+            if (!occupied.has(`${x},${y}`)) {
+                freeCells.push({ x, y });
+            }
+        }
+    }
+    if (freeCells.length === 0) return; // 蛇占满了整个画布（胜利）
+    food = freeCells[Math.floor(Math.random() * freeCells.length)];
 }
 
 function update() {
@@ -122,6 +130,7 @@ function draw() {
 function startGame() {
     if (gameRunning) return;
     gameRunning = true;
+    direction = { x: 1, y: 0 };
     nextDirection = { x: 1, y: 0 };
     messageEl.textContent = '';
     messageEl.className = 'message';
@@ -146,16 +155,16 @@ function restart() {
 document.addEventListener('keydown', (e) => {
     switch (e.key) {
         case 'ArrowUp': case 'w': case 'W':
-            if (direction.y !== 1) nextDirection = { x: 0, y: -1 };
+            if (gameRunning && direction.y !== 1) nextDirection = { x: 0, y: -1 };
             break;
         case 'ArrowDown': case 's': case 'S':
-            if (direction.y !== -1) nextDirection = { x: 0, y: 1 };
+            if (gameRunning && direction.y !== -1) nextDirection = { x: 0, y: 1 };
             break;
         case 'ArrowLeft': case 'a': case 'A':
-            if (direction.x !== 1) nextDirection = { x: -1, y: 0 };
+            if (gameRunning && direction.x !== 1) nextDirection = { x: -1, y: 0 };
             break;
         case 'ArrowRight': case 'd': case 'D':
-            if (direction.x !== -1) nextDirection = { x: 1, y: 0 };
+            if (gameRunning && direction.x !== -1) nextDirection = { x: 1, y: 0 };
             break;
         case ' ':
             e.preventDefault();
